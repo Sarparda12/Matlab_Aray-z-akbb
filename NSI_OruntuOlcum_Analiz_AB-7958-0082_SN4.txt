@@ -1,0 +1,109 @@
+////////////////////Sum_Cross_pol_meas////////////////////
+
+Frekans     Ölçüm       Limit   GEÇTİ/KALDI
+34.40 GHz | X dB | 19 dB | GEÇTİ
+34.70 GHz | X dB | 19 dB | GEÇTİ
+35.00 GHz | X dB | 19 dB | GEÇTİ
+35.30 GHz | X dB | 19 dB | GEÇTİ
+35.60 GHz | X dB | 19 dB | GEÇTİ
+
+////////////////////Diff1_Cross_pol_meas////////////////////
+
+Frekans     Ölçüm       Limit   GEÇTİ/KALDI
+34.40 GHz | X dB | 8.3 dB | GEÇTİ
+34.70 GHz | X dB | 8.3 dB | GEÇTİ
+35.00 GHz | X dB | 8.3 dB | GEÇTİ
+35.30 GHz | X dB | 8.3 dB | GEÇTİ
+35.60 GHz | X dB | 8.3 dB | GEÇTİ
+
+////////////////////Diff2_Cross_pol_meas////////////////////
+
+Frekans     Ölçüm       Limit   GEÇTİ/KALDI
+34.40 GHz | X dB | 10.4 dB | GEÇTİ
+34.70 GHz | X dB | 10.4 dB | GEÇTİ
+35.00 GHz | X dB | 10.4 dB | GEÇTİ
+35.30 GHz | X dB | 10.4 dB | GEÇTİ
+35.60 GHz | X dB | 10.4 dB | GEÇTİ
+
+////////////////////Sum_SLL_meas////////////////////
+
+Frekans     Ölçüm
+34.40 GHz | -X dB
+34.70 GHz | -X dB
+35.00 GHz | -X dB
+35.30 GHz | -X dB
+35.60 GHz | -X dB
+
+Sum_SLL_meas Ortalaması: -X dB GEÇTİ | Limit -13 dB
+
+////////////////////Sum_HPBWaz_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X derece | 5.3 derece | GEÇTİ
+34.70 GHz | X derece | 5.3 derece | GEÇTİ
+35.00 GHz | X derece | 5.3 derece | GEÇTİ
+35.30 GHz | X derece | 5.3 derece | GEÇTİ
+35.60 GHz | X derece | 5.3 derece | GEÇTİ
+
+////////////////////Sum_HPBWel_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X derece | 5.3 derece | GEÇTİ
+34.70 GHz | X derece | 5.3 derece | GEÇTİ
+35.00 GHz | X derece | 5.3 derece | GEÇTİ
+35.30 GHz | X derece | 5.3 derece | GEÇTİ
+35.60 GHz | X derece | 5.3 derece | GEÇTİ
+
+////////////////////SLB_TdBBWaz_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X derece | 55 derece | GEÇTİ
+34.70 GHz | X derece | 55 derece | GEÇTİ
+35.00 GHz | X derece | 55 derece | GEÇTİ
+35.30 GHz | X derece | 55 derece | GEÇTİ
+35.60 GHz | X derece | 55 derece | GEÇTİ
+
+////////////////////SLB_TdBBWel_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X derece | 55 derece | GEÇTİ
+34.70 GHz | X derece | 55 derece | GEÇTİ
+35.00 GHz | X derece | 55 derece | GEÇTİ
+35.30 GHz | X derece | 55 derece | GEÇTİ
+35.60 GHz | X derece | 55 derece | GEÇTİ
+
+////////////////////SUM_Gain_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X dB | 26 dB | GEÇTİ
+34.70 GHz | X dB | 26 dB | GEÇTİ
+35.00 GHz | X dB | 26 dB | GEÇTİ
+35.30 GHz | X dB | 26 dB | KALDI
+35.60 GHz | X dB | 26 dB | KALDI
+
+////////////////////Diff1_Gain_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X dB | 20 dB | GEÇTİ
+34.70 GHz | X dB | 20 dB | GEÇTİ
+35.00 GHz | X dB | 20 dB | GEÇTİ
+35.30 GHz | X dB | 20 dB | GEÇTİ
+35.60 GHz | X dB | 20 dB | GEÇTİ
+
+////////////////////Diff2_Gain_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X dB | 20 dB | GEÇTİ
+34.70 GHz | X dB | 20 dB | GEÇTİ
+35.00 GHz | X dB | 20 dB | GEÇTİ
+35.30 GHz | X dB | 20 dB | GEÇTİ
+35.60 GHz | X dB | 20 dB | GEÇTİ
+
+////////////////////SLB_Gain_meas////////////////////
+
+Frekans     Ölçüm          Limit        GEÇTİ/KALDI
+34.40 GHz | X dB | 10.5 dB | GEÇTİ
+34.70 GHz | X dB | 10.5 dB | GEÇTİ
+35.00 GHz | X dB | 10.5 dB | GEÇTİ
+35.30 GHz | X dB | 10.5 dB | GEÇTİ
+35.60 GHz | X dB | 10.5 dB | GEÇTİ
