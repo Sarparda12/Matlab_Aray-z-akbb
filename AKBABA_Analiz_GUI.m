@@ -91,6 +91,7 @@ set(handles.edtTestTarihi, 'String', local_TarihMetni(datetime('now')));
 local_KlasorKutusuSifirla(handles);
 local_DosyaIzgarasiSifirla(handles);
 local_SabitlerGoster(handles);
+local_GrafikListesiAyarla(handles);
 local_SonuclariSifirla(handles);
 setappdata(hObject, 'AnalizSuruyor', false);
 setappdata(hObject, 'DurdurIstegi', false);
@@ -824,6 +825,13 @@ set(handles.txtSabitler, 'String', satirlar, 'Tooltip', ipucu);
 
 % --------------------------------------------------------- Sonuç gösterimi
 
+function local_GrafikListesiAyarla(handles)
+% Grafik listesi AKBABA_OruntuAnaliz'deki grafik tanımlarından alınır; .fig
+% dosyası eski bir sürümle oluşturulmuş olsa da liste güncel olur.
+R0 = AKBABA_OruntuAnaliz();
+set(handles.popGrafik, 'String', {R0.Grafik.SecenekAdi}, 'Value', 1);
+
+
 function local_SonuclariSifirla(handles)
 local_TabloDoldur(handles, AKBABA_OruntuAnaliz());     % yalnızca test tanımları
 local_GenelSonucGoster(handles, []);
@@ -939,9 +947,12 @@ text(ax, 0.5, 0.5, 'Analiz tamamlandığında örüntü grafikleri burada görü
 
 
 function local_GrafikCiz(ax, R, secim, altBaslik)
-% secim: 1 = SUM Azimut, 2 = SUM Elevasyon, 3 = SLB Azimut, 4 = SLB Elevasyon
-% Orijinal analizdeki 4 grafik: her birinde 5 frekansın normalize kesiti.
-% Açı ekseni tepe noktasına göredir (orijinal grafikteki 90 derece = 0).
+% secim: R.Grafik sırası (= popGrafik listesi; bkz. AKBABA_OruntuAnaliz
+% local_BosGrafik). Her grafikte 5 frekansın normalize kesitleri:
+%   'oruntu': Roll0 kesitleri (SUM/SLB orijinal analizdeki gibi; DIFF1/DIFF2
+%             SUM tepe noktasından geçer). Açı ekseni tepe noktasına göre.
+%   'capraz': Roll0 (düz) ve Roll90 (kesikli) kesitleri, ızgara merkezinden
+%             geçer; gölgeli alan cross-pol penceresi.
 local_LejantKapat(ax);
 cla(ax);
 set(ax, 'NextPlot', 'add');
@@ -949,33 +960,63 @@ G = R.Grafik(secim);
 renk = [0.000 0.447 0.741; 0.850 0.325 0.098; 0.466 0.674 0.188; ...
         0.494 0.184 0.556; 0.929 0.694 0.125];
 nF = size(G.Egri, 1);
+capraz = strcmp(G.Tur, 'capraz');
+
+% Dikey eksen: tüm eğrileri kapsar, en fazla 60 dB derinlik
+tum = G.Egri(:);
+if capraz
+    tum = [tum; G.Egri2(:)];
+end
+tum = tum(isfinite(tum));
+if isempty(tum)
+    tum = [-40; 0];
+end
+enAlt = min(tum);
+if isfinite(G.Seviye)
+    enAlt = min(enAlt, G.Seviye - 5);
+end
+yAlt = max(-60, 10 * floor(enAlt / 10));
+yUst = max(2, ceil(max(tum)) + 2);
+
+% Cross-pol penceresi (eğrilerin arkasında)
+if ~isempty(G.Pencere)
+    patch(ax, G.Pencere([1 2 2 1]), [yAlt yAlt yUst yUst], [0.122 0.396 0.776], ...
+        'FaceAlpha', 0.10, 'EdgeColor', 'none', 'HandleVisibility', 'off', 'HitTest', 'off');
+end
+h = cell(1, nF);
 for k = 1:nF
-    plot(ax, G.Aci, G.Egri(k, :), 'Color', renk(1 + mod(k-1, size(renk, 1)), :), ...
-        'LineWidth', 1.4);
+    c = renk(1 + mod(k-1, size(renk, 1)), :);
+    h{k} = plot(ax, G.Aci, G.Egri(k, :), '-', 'Color', c, 'LineWidth', 1.4);
+    if capraz
+        plot(ax, G.Aci, G.Egri2(k, :), '--', 'Color', c, 'LineWidth', 1.1, ...
+            'HandleVisibility', 'off');
+    end
 end
-xs = [G.Aci(1) G.Aci(end)];
-plot(ax, xs, [G.Seviye G.Seviye], '--', 'Color', [0.45 0.47 0.50], ...
-    'LineWidth', 1, 'HandleVisibility', 'off');
-enAlt = min(G.Egri(:));
-if ~isfinite(enAlt)
-    enAlt = -40;
+if isfinite(G.Seviye)
+    plot(ax, G.XLim, [G.Seviye G.Seviye], '--', 'Color', [0.45 0.47 0.50], ...
+        'LineWidth', 1, 'HandleVisibility', 'off');
 end
-yAlt = max(-60, 10 * floor(min(enAlt, G.Seviye - 5) / 10));
-if secim <= 2
-    xt = -10:2:10;
-else
-    xt = -90:30:90;
-end
-set(ax, 'XLim', xs, 'YLim', [yAlt 2], 'XTick', xt, ...
+set(ax, 'XLim', G.XLim, 'YLim', [yAlt yUst], 'XTick', G.XTick, ...
     'XGrid', 'on', 'YGrid', 'on', 'Box', 'on');
 xlabel(ax, G.XEtiket);
 ylabel(ax, 'Normalize Genlik (dB)');
-legend(ax, strcat(R.Sabitler.FrekansMetin(1:nF), ' GHz'), 'Location', 'northeast');
-genislik = strjoin(arrayfun(@(v) sprintf('%.2f', v), G.Genislik, 'UniformOutput', false), ' / ');
-text(ax, 0.012, 0.965, sprintf('%s (°): %s', G.GenislikAdi, genislik), ...
-    'Units', 'normalized', 'VerticalAlignment', 'top', ...
-    'FontSize', get(ax, 'FontSize'), 'BackgroundColor', [1 1 1], ...
-    'EdgeColor', [0.80 0.82 0.85], 'Margin', 3, 'HitTest', 'off');
+legend(ax, [h{:}], strcat(R.Sabitler.FrekansMetin(1:nF), ' GHz'), 'Location', 'northeast');
+
+% Bilgi kutusu: genişlik / cross-pol değerleri ve açıklama
+kutu = {};
+if ~isempty(G.Not)
+    kutu{end+1} = G.Not;
+end
+if ~isempty(G.DegerAdi)
+    kutu{end+1} = sprintf('%s: %s', G.DegerAdi, strjoin(arrayfun(@(v) sprintf('%.2f', v), ...
+        G.Deger, 'UniformOutput', false), ' / '));
+end
+if ~isempty(kutu)
+    text(ax, 0.012, 0.965, kutu, ...
+        'Units', 'normalized', 'VerticalAlignment', 'top', ...
+        'FontSize', get(ax, 'FontSize'), 'BackgroundColor', [1 1 1], ...
+        'EdgeColor', [0.80 0.82 0.85], 'Margin', 3, 'HitTest', 'off');
+end
 if isempty(altBaslik)
     title(ax, '');
 else

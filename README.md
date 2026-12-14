@@ -28,6 +28,20 @@ aynı adlı `.mat` dosyalarının üzerine yazmadan önce de onay ister.
 İlk çalıştırmada `AKBABA_Analiz_GUI.fig` yoksa `AKBABA_Analiz_GUI_FigOlustur` tarafından
 oluşturulur; yerleşim daha sonra GUIDE ile düzenlenebilir (`guide AKBABA_Analiz_GUI`).
 
+## Grafikler
+
+Listeden seçilen grafikte 5 frekansın kesitleri üst üste çizilir; **Ayrı Pencerede Aç** ile
+büyütülüp kaydedilebilir.
+
+| Grafik | Kesit | 0 dB |
+|---|---|---|
+| SUM, SLB – Azimut / Elevasyon Örüntüsü | Orijinal analizdeki kesitler: portun tepe noktasından geçer, açı tepe noktasına göre | Kesitin tepe değeri |
+| DIFF1, DIFF2 – Azimut / Elevasyon Örüntüsü | Aynı frekanstaki SUM tepe noktasından geçer, açı SUM tepe noktasına göre | Portun ±10° bölgesindeki en yüksek seviyesi |
+| SUM, DIFF1, DIFF2, SLB, SGH – Roll0 / Roll90 | Izgara merkezinden (Az = El = 0°) geçer. Düz çizgi Roll0, kesikli çizgi Roll90; gölgeli alan cross-pol penceresi (87:0.5:93, yani ±3°); kutuda hesaplanan cross-pol değerleri | SUM/DIFF: ±10° bölgesindeki, SLB/SGH: tüm ızgaradaki en yüksek Roll0 seviyesi |
+
+Grafik tanımları `AKBABA_OruntuAnaliz.m` içindeki `local_BosGrafik` fonksiyonundadır. Grafikler
+yalnızca görüntüleme içindir; ölçüm sonuçlarını ve raporu etkilemez.
+
 ## Dosyalar
 
 | Dosya | Görev |
@@ -60,6 +74,8 @@ Beklenen metin dosyası adları: `AKBABA_AB-7958-0082_<PORT>_Frek<FREKANS>.txt`
   yalnızca tepe noktası çevresinde ve tepe noktasından geçen satır/sütunlarda hesaplanır.
   Sonuç orijinalle aynıdır (bkz. Doğrulama).
 - **Rapora eklenenler:** SGH cross-pol, SGH SLL ve SLB cross-pol (limitsiz, bilgi amaçlı).
+- **Grafiklere eklenenler:** Orijinaldeki 4 grafiğe (SUM ve SLB Azimut/Elevasyon) ek olarak
+  DIFF1/DIFF2 örüntü kesitleri ve 5 portun Roll0 / Roll90 karşılaştırma kesitleri.
 - **Değerlendirme:** Her test her frekans için ayrı değerlendirilir; SUM SLL'de (orijinaldeki
   gibi) 5 frekansın ortalaması değerlendirilir. Değerlendirme biçimi `local_Sabitler`'deki
   `Kapsam` sütunundan değiştirilebilir (`'frekans'` / `'ortalama'`).

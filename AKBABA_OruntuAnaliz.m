@@ -34,8 +34,11 @@ function R = AKBABA_OruntuAnaliz(matDosyalari, ilerlemeFcn, degisiklik)
 %       R.Sabitler   : sabitler (local_Sabitler)
 %       R.Olcum      : hesaplanan değerler, orijinal koddaki değişken
 %                      adlarıyla (Sum_Cross_pol_meas, SumGain, ...), 1 x 5
-%       R.Grafik(i)  : 4 grafik: SUM Azimut, SUM Elevasyon, SLB Azimut,
-%                      SLB Elevasyon (5 frekansın normalize kesitleri)
+%       R.Grafik(i)  : arayüzdeki grafik listesi (sıra = liste sırası), her
+%                      birinde 5 frekansın normalize kesitleri:
+%                      - SUM, DIFF1, DIFF2, SLB Azimut / Elevasyon örüntüsü
+%                      - SUM, DIFF1, DIFF2, SLB, SGH Roll0 / Roll90 kesitleri
+%                      (ayrıntılar: local_BosGrafik)
 %       R.Testler(i) : test tanımları, değerleri ve GEÇTİ/KALDI sonuçları
 %       R.Uyarilar   : uyarı metinleri (hücre dizisi)
 %       R.Bos        : true ise yalnızca tanımlar (değer yok)
@@ -94,8 +97,11 @@ for k = 1:nF
     [S, devrikler] = local_MatYukle(matDosyalari.SUM{k}, 'SUM', fm, devrikler);
     [O.Sum_Cross_pol_meas(k), O.maxsumlevel(k)] = local_CrossPol(S, Az_ang1, El_ang1);
     O.Sum_SLL_meas(k) = local_SLL(S);
-    [O.Sum_HPBWaz_meas(k), O.Sum_HPBWel_meas(k), G(1).Egri(k, :), G(2).Egri(k, :)] = ...
+    [O.Sum_HPBWaz_meas(k), O.Sum_HPBWel_meas(k), kesitAz, kesitEl, sumTepe] = ...
         local_SumHPBW(S, Az_ang_interp, El_ang_interp, Az_ang2, El_ang2, K);
+    G(local_GI(G, 'oruntu', 'SUM', 'Az')).Egri(k, :) = kesitAz;
+    G(local_GI(G, 'oruntu', 'SUM', 'El')).Egri(k, :) = kesitEl;
+    G = local_CaprazKesitEkle(G, S, 'SUM', k);
     clear S;
     adim = adim + 1;
 
@@ -104,6 +110,7 @@ for k = 1:nF
     [S, devrikler] = local_MatYukle(matDosyalari.SGH{k}, 'SGH', fm, devrikler);
     [O.SGH_Cross_pol_meas(k), O.maxsghlevel(k)] = local_CrossPol(S, Az_ang1, El_ang1);
     O.SGH_SLL_meas(k) = local_SLL(S);
+    G = local_CaprazKesitEkle(G, S, 'SGH', k);
     clear S;
     adim = adim + 1;
 
@@ -111,6 +118,8 @@ for k = 1:nF
     ilerlemeFcn(adim/nAdim, sprintf('Analiz: DIFF1 %s GHz (%d/%d)...', fm, adim+1, nAdim));
     [S, devrikler] = local_MatYukle(matDosyalari.DIFF1{k}, 'DIFF1', fm, devrikler);
     [O.Diff1_Cross_pol_meas(k), O.maxdiff1level(k)] = local_CrossPol(S, Az_ang1, El_ang1);
+    G = local_FarkKesitEkle(G, S, 'DIFF1', k, sumTepe);
+    G = local_CaprazKesitEkle(G, S, 'DIFF1', k);
     clear S;
     adim = adim + 1;
 
@@ -118,6 +127,8 @@ for k = 1:nF
     ilerlemeFcn(adim/nAdim, sprintf('Analiz: DIFF2 %s GHz (%d/%d)...', fm, adim+1, nAdim));
     [S, devrikler] = local_MatYukle(matDosyalari.DIFF2{k}, 'DIFF2', fm, devrikler);
     [O.Diff2_Cross_pol_meas(k), O.maxdiff2level(k)] = local_CrossPol(S, Az_ang1, El_ang1);
+    G = local_FarkKesitEkle(G, S, 'DIFF2', k, sumTepe);
+    G = local_CaprazKesitEkle(G, S, 'DIFF2', k);
     clear S;
     adim = adim + 1;
 
@@ -125,8 +136,10 @@ for k = 1:nF
     ilerlemeFcn(adim/nAdim, sprintf('Analiz: SLB %s GHz (%d/%d)...', fm, adim+1, nAdim));
     [S, devrikler] = local_MatYukle(matDosyalari.SLB{k}, 'SLB', fm, devrikler);
     [O.SLB_Cross_pol_meas(k), O.maxslblevel(k)] = local_CrossPol(S, Az_ang1, El_ang1);
-    [O.SLB_TdBBWaz_meas(k), O.SLB_TdBBWel_meas(k), G(3).Egri(k, :), G(4).Egri(k, :)] = ...
-        local_SLBGenislik(S, K);
+    [O.SLB_TdBBWaz_meas(k), O.SLB_TdBBWel_meas(k), kesitAz, kesitEl] = local_SLBGenislik(S, K);
+    G(local_GI(G, 'oruntu', 'SLB', 'Az')).Egri(k, :) = kesitAz;
+    G(local_GI(G, 'oruntu', 'SLB', 'El')).Egri(k, :) = kesitEl;
+    G = local_CaprazKesitEkle(G, S, 'SLB', k);
     clear S;
     adim = adim + 1;
 end
@@ -138,10 +151,16 @@ O.Diff1Gain = O.maxdiff1level - O.maxsghlevel + O.SGHSpline;
 O.Diff2Gain = O.maxdiff2level - O.maxsghlevel + O.SGHSpline;
 O.SLBGain   = O.maxslblevel   - O.maxsghlevel + O.SGHSpline;
 
-G(1).Genislik = O.Sum_HPBWaz_meas;
-G(2).Genislik = O.Sum_HPBWel_meas;
-G(3).Genislik = O.SLB_TdBBWaz_meas;
-G(4).Genislik = O.SLB_TdBBWel_meas;
+% --- Grafiklerdeki bilgi kutusu değerleri ------------------------------------
+G(local_GI(G, 'oruntu', 'SUM', 'Az')).Deger = O.Sum_HPBWaz_meas;
+G(local_GI(G, 'oruntu', 'SUM', 'El')).Deger = O.Sum_HPBWel_meas;
+G(local_GI(G, 'oruntu', 'SLB', 'Az')).Deger = O.SLB_TdBBWaz_meas;
+G(local_GI(G, 'oruntu', 'SLB', 'El')).Deger = O.SLB_TdBBWel_meas;
+cpAlan = struct('SUM', 'Sum_Cross_pol_meas', 'DIFF1', 'Diff1_Cross_pol_meas', ...
+    'DIFF2', 'Diff2_Cross_pol_meas', 'SLB', 'SLB_Cross_pol_meas', 'SGH', 'SGH_Cross_pol_meas');
+for i = find(strcmp({G.Tur}, 'capraz'))
+    G(i).Deger = O.(cpAlan.(G(i).Port));
+end
 
 if ~isempty(devrikler)
     uyarilar{end+1} = sprintf(['%d .mat dosyası eski okuma programının düzenindeydi ' ...
@@ -271,19 +290,199 @@ end
 
 % =========================================================================
 function G = local_BosGrafik(K)
-nF = numel(K.Frekans_GHz);
-a2 = K.HPBWIzgara - 90;
-a3 = K.SLBIzgara - 90;
-G = struct( ...
-    'Baslik',  {'SUM Azimut Örüntüsü', 'SUM Elevasyon Örüntüsü', ...
-                'SLB Azimut Örüntüsü', 'SLB Elevasyon Örüntüsü'}, ...
-    'Aci',     {a2, a2, a3, a3}, ...
-    'Egri',    {nan(nF, numel(a2)), nan(nF, numel(a2)), nan(nF, numel(a3)), nan(nF, numel(a3))}, ...
-    'Genislik', {nan(1, nF), nan(1, nF), nan(1, nF), nan(1, nF)}, ...
-    'GenislikAdi', {'HPBW', 'HPBW', '-10 dB BW', '-10 dB BW'}, ...
-    'XEtiket', {'Azimut - tepe noktasına göre (Derece)', 'Elevasyon - tepe noktasına göre (Derece)', ...
-                'Azimut - tepe noktasına göre (Derece)', 'Elevasyon - tepe noktasına göre (Derece)'}, ...
-    'Seviye',  {-K.HPBWSeviye, -K.HPBWSeviye, -K.SLBSeviye, -K.SLBSeviye});
+% Grafik tanımları; sıra, arayüzdeki grafik listesinin sırasıdır. Grafikler
+% yalnızca görüntüleme içindir, ölçüm sonuçlarını etkilemez.
+%
+%   Tur 'oruntu' (Roll0 kesitleri):
+%     SUM, SLB    : orijinal analizdeki kesitler (kendi tepe noktasından
+%                   geçer, açı tepe noktasına göre, tepe değerine normalize)
+%     DIFF1, DIFF2: aynı frekanstaki SUM tepe noktasından geçen kesitler
+%                   (açı SUM tepe noktasına göre)
+%   Tur 'capraz' (Roll0 düz, Roll90 kesikli çizgi):
+%     ızgara merkezinden (Az = El = 0°) geçen kesitler; gölgeli alan
+%     cross-pol penceresi (CPPencere), kutudaki değerler hesaplanan cross-pol
+%
+%   DIFF ve 'capraz' grafiklerinde 0 dB = portun Roll0 verisinin RefAralik
+%   bölgesindeki en yüksek değeri (SUM/DIFF: HPBWAralik, SLB/SGH: SLBAralik).
+nF   = numel(K.Frekans_GHz);
+dar  = K.HPBWAralik;                    % 80..100 -> ±10°
+genis = K.SLBAralik;                    % 0..180  -> tüm ızgara
+aHP  = K.HPBWIzgara - 90;
+aSLB = K.SLBIzgara - 90;
+yon  = {'Az', 'Azimut', 'El'; 'El', 'Elevasyon', 'Az'};
+pencere = [K.CPPencere(1), K.CPPencere(end)] - 90;
+
+G = local_GrafikTanimi('', '', '', '', '', [], nF, '', NaN, [0 1], [], '', [], [0 0], '');
+G = G([]);
+
+% Örüntü grafikleri
+for port = {'SUM', 'DIFF1', 'DIFF2', 'SLB'}
+    p = port{1};
+    for y = 1:2
+        if strcmp(p, 'SLB')
+            aci = aSLB;  xt = -90:30:90;  sev = -K.SLBSeviye;  dAd = '-10 dB BW (°)';  ref = genis;
+        else
+            aci = aHP;   xt = -10:2:10;   sev = -K.HPBWSeviye; dAd = 'HPBW (°)';       ref = dar;
+        end
+        if strncmp(p, 'DIFF', 4)
+            baslik = sprintf('%s %s Örüntüsü (SUM tepe noktasından geçen kesit)', p, yon{y, 2});
+            xEt  = sprintf('%s - SUM tepe noktasına göre (Derece)', yon{y, 2});
+            sev  = NaN;
+            dAd  = '';
+            notu = sprintf('0 dB: %s maks. seviyesi (±%g°)', p, (dar(2) - dar(1)) / 2);
+        else
+            baslik = sprintf('%s %s Örüntüsü', p, yon{y, 2});
+            xEt  = sprintf('%s - tepe noktasına göre (Derece)', yon{y, 2});
+            notu = '';
+        end
+        G(end+1) = local_GrafikTanimi(sprintf('%s – %s Örüntüsü', p, yon{y, 2}), baslik, ...
+            'oruntu', p, yon{y, 1}, aci, nF, dAd, sev, aci([1 end]), xt, xEt, [], ref, notu); %#ok<AGROW>
+    end
+end
+
+% Roll0 / Roll90 grafikleri
+for port = {'SUM', 'DIFF1', 'DIFF2', 'SLB', 'SGH'}
+    p = port{1};
+    if any(strcmp(p, {'SLB', 'SGH'}))
+        xl = [-90 90];  xt = -90:30:90;  ref = genis;
+    else
+        xl = [-20 20];  xt = -20:5:20;   ref = dar;
+    end
+    for y = 1:2
+        G(end+1) = local_GrafikTanimi(sprintf('%s – %s Roll0 / Roll90', p, yon{y, 2}), ...
+            sprintf('%s %s Kesiti (%s = 0°): Roll0 / Roll90', p, yon{y, 2}, yon{y, 3}), ...
+            'capraz', p, yon{y, 1}, zeros(1, 0), nF, 'Cross-pol (dB)', NaN, xl, xt, ...
+            sprintf('%s (Derece)   —   düz: Roll0,  kesikli: Roll90,  gölgeli alan: cross-pol penceresi', ...
+                    yon{y, 2}), pencere, ref, ''); %#ok<AGROW>
+    end
+end
+end
+
+% =========================================================================
+function g = local_GrafikTanimi(secenek, baslik, tur, port, kesit, aci, nF, degerAdi, ...
+    seviye, xLim, xTick, xEtiket, pencere, refAralik, notu)
+g = struct();
+g.SecenekAdi = secenek;         % arayüzdeki grafik listesinde görünen ad
+g.Baslik     = baslik;          % ayrı penceredeki başlık
+g.Tur        = tur;             % 'oruntu' | 'capraz'
+g.Port       = port;
+g.Kesit      = kesit;           % 'Az' | 'El'
+g.Aci        = aci;             % 1 x n (derece)
+g.Egri       = nan(nF, numel(aci));     % Roll0 (normalize, dB)
+if strcmp(tur, 'capraz')
+    g.Egri2  = nan(nF, numel(aci));     % Roll90 (aynı normalizasyon)
+else
+    g.Egri2  = [];
+end
+g.Deger      = nan(1, nF);      % bilgi kutusundaki değerler (genişlik / cross-pol)
+g.DegerAdi   = degerAdi;        % '' ise kutuda değer yok
+g.Not        = notu;            % kutudaki açıklama satırı ('' ise yok)
+g.Seviye     = seviye;          % kesikli seviye çizgisi (dB), NaN ise yok
+g.XLim       = xLim;
+g.XTick      = xTick;
+g.XEtiket    = xEtiket;
+g.Pencere    = pencere;         % gölgeli açı aralığı ([] ise yok)
+g.RefAralik  = refAralik;       % normalizasyon bölgesi (0..180 gösterimi)
+end
+
+% =========================================================================
+function i = local_GI(G, tur, port, kesit)
+% Grafik tanımının sırası
+i = find(strcmp({G.Tur}, tur) & strcmp({G.Port}, port) & strcmp({G.Kesit}, kesit), 1);
+end
+
+% =========================================================================
+function ref = local_RefSeviye(S, aralik)
+% Roll0 verisinin [aralik(1), aralik(2)] x [aralik(1), aralik(2)] bölgesindeki
+% en yüksek değeri (grafik normalizasyonu için)
+tol = 1e-9;
+az = S.Az_ang(1, :);
+el = S.El_ang(:, 1);
+ia = az >= aralik(1) - tol & az <= aralik(2) + tol;
+ie = el >= aralik(1) - tol & el <= aralik(2) + tol;
+if all(ia) && all(ie)
+    ref = max(S.Roll0_Pattern_genlik(:));
+else
+    B = S.Roll0_Pattern_genlik(ie, ia);
+    ref = max(B(:));
+end
+if isempty(ref) || isnan(ref)
+    ref = max(S.Roll0_Pattern_genlik(:));
+end
+end
+
+% =========================================================================
+function v = local_Kesit(P, eksen, boyut)
+% P'nin eksen = 90 derecedeki kesiti; boyut 1: satır (P(j, :)), 2: sütun
+% (P(:, j)). 90 bir ızgara noktası değilse komşu iki kesit arasında doğrusal
+% interpolasyon yapılır.
+[d, j] = min(abs(eksen - 90));
+if d < 1e-9                                 % 90 bir ızgara noktası (olağan durum)
+    if boyut == 1
+        v = P(j, :);
+    else
+        v = P(:, j);
+    end
+    return;
+end
+j1 = find(eksen < 90, 1, 'last');
+j2 = j1 + 1;
+w  = (90 - eksen(j1)) / (eksen(j2) - eksen(j1));
+if boyut == 1
+    v = (1 - w) * P(j1, :) + w * P(j2, :);
+else
+    v = (1 - w) * P(:, j1) + w * P(:, j2);
+end
+end
+
+% =========================================================================
+function G = local_FarkKesitEkle(G, S, port, k, sumTepe)
+% DIFF1/DIFF2 Roll0 kesitleri: aynı frekanstaki SUM tepe noktasından
+% (sumTepe = [Az El], 0..180 gösterimi) geçen Azimut ve Elevasyon kesitleri
+iAz = local_GI(G, 'oruntu', port, 'Az');
+iEl = local_GI(G, 'oruntu', port, 'El');
+ref = local_RefSeviye(S, G(iAz).RefAralik);
+aci = G(iAz).Aci;
+bir = ones(size(aci));
+kesitAz = interp2(S.Az_ang, S.El_ang, S.Roll0_Pattern_genlik, sumTepe(1) + aci, sumTepe(2) * bir);
+kesitEl = interp2(S.Az_ang, S.El_ang, S.Roll0_Pattern_genlik, sumTepe(1) * bir, sumTepe(2) + aci);
+G(iAz).Egri(k, :) = kesitAz(:).' - ref;
+G(iEl).Egri(k, :) = kesitEl(:).' - ref;
+end
+
+% =========================================================================
+function G = local_CaprazKesitEkle(G, S, port, k)
+% Roll0 ve Roll90 kesitleri: ızgara merkezinden (Az = El = 90, yani 0°)
+% geçen Azimut ve Elevasyon kesitleri. Açılar verinin kendi ızgarasındadır.
+az = S.Az_ang(1, :);
+el = S.El_ang(:, 1).';
+ref = local_RefSeviye(S, G(local_GI(G, 'capraz', port, 'Az')).RefAralik);
+for y = {'Az', 'El'}
+    i = local_GI(G, 'capraz', port, y{1});
+    if strcmp(y{1}, 'Az')                       % El = 90 satırı
+        aci = az - 90;
+        k0  = local_Kesit(S.Roll0_Pattern_genlik,  el, 1);
+        k90 = local_Kesit(S.Roll90_Pattern_genlik, el, 1);
+    else                                        % Az = 90 sütunu
+        aci = el - 90;
+        k0  = local_Kesit(S.Roll0_Pattern_genlik,  az, 2);
+        k90 = local_Kesit(S.Roll90_Pattern_genlik, az, 2);
+    end
+    k0  = k0(:).' - ref;
+    k90 = k90(:).' - ref;
+    if isempty(G(i).Aci)                        % ilk frekans: açı ekseni
+        G(i).Aci   = aci;
+        G(i).Egri  = nan(size(G(i).Egri, 1), numel(aci));
+        G(i).Egri2 = G(i).Egri;
+    end
+    if ~isequal(size(aci), size(G(i).Aci)) || any(abs(aci - G(i).Aci) > 1e-9)
+        % Bu frekansın açı ızgarası farklı: ilk frekansın ızgarasına aktar
+        k0  = interp1(aci, k0,  G(i).Aci);
+        k90 = interp1(aci, k90, G(i).Aci);
+    end
+    G(i).Egri(k, :)  = k0;
+    G(i).Egri2(k, :) = k90;
+end
 end
 
 % =========================================================================
@@ -368,14 +567,16 @@ function SLL = local_SLL(S)
 end
 
 % =========================================================================
-function [bwAz, bwEl, kesitAz, kesitEl] = local_SumHPBW(S, Az_ang_interp, El_ang_interp, ...
+function [bwAz, bwEl, kesitAz, kesitEl, tepe] = local_SumHPBW(S, Az_ang_interp, El_ang_interp, ...
     Az_ang2, El_ang2, K)
-% Orijinal koddaki SUM -3 dB hüzme genişliği hesabının aynısı
+% Orijinal koddaki SUM -3 dB hüzme genişliği hesabının aynısı.
+% tepe = [Az El] tepe noktası (0..180 gösterimi; DIFF grafikleri için)
 PatternHPBW = interp2(S.Az_ang, S.El_ang, S.Roll0_Pattern_genlik, Az_ang_interp, El_ang_interp);
 [C1, I1] = max(PatternHPBW);
 [~, I2] = max(C1);
 Az_ang0 = Az_ang_interp(I1(I2), I2);
 El_ang0 = El_ang_interp(I1(I2), I2);
+tepe = [Az_ang0, El_ang0];
 Az_ang_interp_new = Az_ang2 + (90 - Az_ang0);
 El_ang_interp_new = El_ang2 + (90 - El_ang0);
 kesitAz = interp2(Az_ang_interp_new, El_ang_interp_new, PatternHPBW, Az_ang2, 90);

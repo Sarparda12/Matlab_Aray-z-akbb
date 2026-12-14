@@ -89,11 +89,15 @@ for i = 1:numel(alanlar)
     end
     fprintf('%-22s %-44s %-10.3g %s\n', a, sprintf('%9.3f', y), max(abs(y - o)), s);
 end
-kesit = {'SumAzKesit', 1; 'SumElKesit', 2; 'SLBAzKesit', 3; 'SLBElKesit', 4};
+kesit = {'SumAzKesit', 'SUM', 'Az'; 'SumElKesit', 'SUM', 'El'; ...
+         'SLBAzKesit', 'SLB', 'Az'; 'SLBElKesit', 'SLB', 'El'};
+G = R.Grafik;
 for i = 1:size(kesit, 1)
+    gi = find(strcmp({G.Tur}, 'oruntu') & strcmp({G.Port}, kesit{i, 2}) & ...
+              strcmp({G.Kesit}, kesit{i, 3}), 1);
     ayni = true;
     for k = 1:numel(K.FrekansMetin)
-        ayni = ayni && isequaln(O.(kesit{i, 1}){k}(:).', R.Grafik(kesit{i, 2}).Egri(k, :));
+        ayni = ayni && isequaln(O.(kesit{i, 1}){k}(:).', G(gi).Egri(k, :));
     end
     hepsi = hepsi && ayni;
     if ayni
